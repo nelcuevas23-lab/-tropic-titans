@@ -1372,7 +1372,7 @@ function answer(bt,v){
  if(B.lock)return;B.lock=true;
  var msg=document.getElementById("msg");
  if(v===B.q.a){
-  B.streak++;B.energy=Math.min(3,B.energy+1);updEn();bt.classList.add("ok");sfx("good");var cg=5+(B.streak>=3?5:0);RPG.c+=cg;saveRpg();fxAdd("dmg heal","+"+cg+" 🪙","left:50%;top:8%");
+  B.streak++;B.energy=Math.min(B.enMax||3,B.energy+1);updEn();bt.classList.add("ok");sfx("good");var cg=5+(B.streak>=3?5:0);RPG.c+=cg;saveRpg();fxAdd("dmg heal","+"+cg+" 🪙","left:50%;top:8%");
   msg.textContent="¡Correcto! "+(B.q.x||(B.q.t+" × "+B.q.b+" = "+B.q.a))+". ¡Escoge tu ataque!";typeIt(msg);
   setTimeout(attackMenu,700);
  }else{
@@ -1693,12 +1693,12 @@ function spr(m,c,st){var v=c==='p'?'b':'f',a=artFor(m.n,st||'b',v);
  if(a)return '<img class="ns'+(a.fl?' fl':'')+'" src="'+a.d+'" alt="'+m.name+'">';
  return '<img class="px" src="'+(c==='p'?m.pxB:m.pxF)+'" alt="'+m.name+'">'}
 function next(){if(B.op<=0)win();else if(B.me<=0)lose();else question()}
-function updEn(){var e=document.getElementById('en');if(e)e.textContent='Energía '+'⚡'.repeat(B.energy)+'○'.repeat(3-B.energy)}
+function updEn(){var e=document.getElementById('en');if(e)e.textContent='Energía '+'⚡'.repeat(B.energy)+'○'.repeat(Math.max(0,(B.enMax||3)-B.energy))}
 function attackMenu(){
  var f=mon(fighter),o=document.getElementById('opts');if(!o)return;
  document.getElementById('q').textContent='¡Escoge tu ataque!';o.innerHTML='';
- [{k:'fast',n:'Ataque rápido',c:0,i:'⚡',m:1,d:'daño normal'},{k:'strong',n:f.atk[0],c:1,i:'🔥',m:1.8,d:'daño ×1.8'},{k:'special',n:f.atk[1],c:3,i:'🌟',m:3,d:'daño ×3'},{k:'heal',n:'Curar',c:2,i:'💚',m:0,d:'+25 HP'}].forEach(function(a){
-  var bt=document.createElement('button');bt.className='atkb';bt.innerHTML=a.i+' '+a.n+'<small>'+(a.c?'⚡'.repeat(a.c)+' · ':'')+a.d+'</small>';bt.disabled=B.energy<a.c;bt.onclick=function(){doAttack(a)};o.appendChild(bt)})}
+ [{k:'fast',n:'Ataque rápido',c:0,i:'⚡',m:1,d:'daño normal'},{k:'strong',n:f.atk[0],c:1,i:'🔥',m:1.8,d:'daño ×1.8'},{k:'special',n:f.atk[1],c:3,i:'🌟',m:3,d:'daño ×3'},{k:'heal',n:'Curar',c:2,i:'💚',m:0,d:'+25 HP'}].concat(B.fst==='e'&&typeof ultName==='function'?[{k:'special',n:ultName(f),c:4,i:'💥',m:4.5,d:'daño ×4.5',ult:1}]:[]).forEach(function(a){
+  var bt=document.createElement('button');bt.className='atkb'+(a.ult?' ult':'');bt.innerHTML=a.i+' '+a.n+'<small>'+(a.c?'⚡'.repeat(a.c)+' · ':'')+a.d+'</small>';bt.disabled=B.energy<a.c;bt.onclick=function(){doAttack(a)};o.appendChild(bt)})}
 function doAttack(a){
  if(B.energy<a.c)return;B.energy-=a.c;updEn();var f=mon(fighter);
  document.getElementById('opts').innerHTML='';document.getElementById('q').textContent='';
@@ -2076,4 +2076,53 @@ window.SV_NEW=L.map(function(a){return a.n});
 /* Shiny: 1 en 50 */
 SHINY_RATE=1/50;
 </script>
-<style>.tbb.calm{animation:none;font-size:17px;padding:8px 12px;box-shadow:0 0 0 2px #e63946;opacity:.92}</style><script>if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script></body></html>
+<style>.tbb.calm{animation:none;font-size:17px;padding:8px 12px;box-shadow:0 0 0 2px #e63946;opacity:.92}</style><script>if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script><style>.atkb.ult{background:linear-gradient(135deg,#7a1cff,#ff3d7f,#ffb020)!important;color:#fff!important;border-color:#ffd23f!important;box-shadow:0 0 12px #ff3d7f}.atkb.ult:disabled{filter:grayscale(.7);opacity:.6;box-shadow:none}.runb{margin-left:auto;padding:8px 14px;border-radius:12px;border:2px solid #fff;background:#3a4a7a;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}.mon.runoff{transition:transform .9s ease-in,opacity .9s;transform:translateX(-140%)!important;opacity:0}.hpbox{background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);border-radius:12px;padding:10px;margin:0 0 10px;text-align:left}.hpbar{height:12px;background:rgba(0,0,0,.35);border-radius:8px;overflow:hidden;margin:6px 0 4px}.hpbar i{display:block;height:100%}.hpbox .chips{margin-top:8px}.hpline{margin:0 0 10px;padding:8px 10px;background:rgba(255,77,77,.15);border:2px solid #ff6b6b;border-radius:12px;font-size:16px}</style><script>/* ===== Vida que se mantiene entre batallas, ataque final de evolución y botón Huir ===== */
+(function(){
+try{var _r=JSON.parse(localStorage.getItem('tt_rpg')||'null');RPG.hp=(_r&&_r.hp)||{}}catch(e){RPG.hp={}}
+if(!RPG.hp)RPG.hp={};
+ITEMS.forEach(function(it){if(it.id==='coco')it.d='Cura 30 HP. Úsala en batalla o desde la Mochila.';if(it.id==='past')it.d='Cura TODO el HP. Úsalo en batalla o desde la Mochila.'});
+window.maxHP=function(n){var m=mon(n);if(!m)return 100;if(m.leg)return 140;return stage(m)==='e'?130:100};
+window.curHP=function(n){var h=RPG.hp[n],mx=maxHP(n);return (h==null||h>=mx)?mx:Math.max(1,Math.round(h))};
+function keep(){if(B&&fighter!=null){var mx=maxHP(fighter);if(B.me>=mx)delete RPG.hp[fighter];else RPG.hp[fighter]=Math.max(1,Math.round(B.me));saveRpg()}}
+/* nombres del ataque final */
+var ULTN={18:'Tormenta Jaguar',19:'Serpiente Emplumada',20:'Glaciar Andino',21:'Tsunami Ajolote',22:'Raíz Ancestral',23:'Fénix Arcoíris',24:'Trueno de la Libertad',25:'Veneno Neón',13:'Luna Llena',14:'Ojo del Huracán',15:'Noche Eterna',16:'Supernova Cucubana',17:'Gran Marea'};
+window.ultName=function(f){return ULTN[f.n]||('Furia de '+(EVN[f.n]||f.name))};
+/* al empezar la batalla: misma vida que tenía y energía extra si está evolucionado */
+var _la=legAfterStart;legAfterStart=function(){_la();if(!B)return;
+ B.me=Math.min(B.meMax,curHP(fighter));B.enMax=B.fst==='e'?4:3;
+ try{bar('meb',B.me);updEn()}catch(e){}
+ if(B.me<B.meMax){var m=document.getElementById('msg');if(m&&!B.leg)m.insertAdjacentHTML('beforeend','<br><small>❤️ '+B.fn+' empieza con '+B.me+'/'+B.meMax+' HP</small>')}};
+var _win=win;win=function(){keep();_win()};
+var _lose=lose;lose=function(){if(fighter!=null){delete RPG.hp[fighter];saveRpg()}_lose();
+ var r=document.querySelector('.reward');if(r){var p=r.querySelector('.sub');if(p)p.insertAdjacentHTML('afterend','<p class="svh">💤 Tu Titan descansó y recuperó toda su vida.</p>')}};
+/* Huir */
+window.runAway=function(){if(!B||B.lock||B.op<=0||B.me<=0||!isWild())return;B.lock=true;keep();
+ var o=document.getElementById('opts');if(o)o.innerHTML='';var q=document.getElementById('q');if(q)q.textContent='';
+ var ib=document.getElementById('ibar');if(ib)ib.innerHTML='';
+ sfx('whoosh');var me=document.getElementById('mem');if(me)me.classList.add('runoff');say('🏃 ¡Escapaste sin problemas!');
+ setTimeout(function(){playing=false;stopMusic();var A=ADV_B;
+  if(A){ADV_B=null;topic=A.prevTopic;OWR=A.ow?{i:A.i,pos:A.ow,done:false}:null;if(A.ow)advReturn();else advMap()}else menu()},1300)};
+var _ub=updBag;updBag=function(){_ub();var e=document.getElementById('ibar');if(!e||!B||!isWild()||B.op<=0||B.me<=0||B.throwing)return;
+ if(!document.getElementById('runB')){e.insertAdjacentHTML('beforeend','<button class="runb" id="runB">🏃 Huir</button>');document.getElementById('runB').onclick=runAway}};
+/* Mochila: curar fuera de batalla */
+function bagHeal(){var f=mon(fighter);if(!f)return '';var mx=maxHP(fighter),h=curHP(fighter),pc=Math.round(h/mx*100),col=pc>50?'#3ddc63':pc>20?'#ffd23f':'#ff4d4d';
+ var b='';[['coco',30],['past',999]].forEach(function(x){var it=ITEMS.filter(function(i){return i.id===x[0]})[0],n=RPG.it[x[0]]||0;
+  b+='<button class="chip hpuse" data-id="'+x[0]+'"'+(n&&h<mx?'':' disabled')+'>'+it.e+' '+it.n+' ×'+n+'</button>'});
+ return '<div class="hpbox"><b>❤️ '+dn(f,stage(f))+'</b><div class="hpbar"><i style="width:'+pc+'%;background:'+col+'"></i></div><small>'+h+' / '+mx+' HP'+(h>=mx?' · ¡Vida completa!':'')+'</small><div class="chips">'+b+'</div></div>'}
+function useOut(id,onClose){var n=RPG.it[id]||0,mx=maxHP(fighter),h=curHP(fighter);if(!n||h>=mx)return;
+ var nh=id==='past'?mx:Math.min(mx,h+30);if(nh>=mx)delete RPG.hp[fighter];else RPG.hp[fighter]=nh;RPG.it[id]=n-1;saveRpg();sfx('heal');
+ document.querySelectorAll('.pop').forEach(function(p){p.remove()});bagOpen(onClose)}
+var _bo=bagOpen;bagOpen=function(onClose){_bo(onClose);var ps=document.querySelectorAll('.pop'),p=ps[ps.length-1];if(!p)return;
+ var h2=p.querySelector('h2');if(h2)h2.insertAdjacentHTML('afterend',bagHeal());
+ var s=p.querySelector('.svh');if(s)s.textContent='Las bebidas y comidas también se pueden usar aquí, fuera de las batallas.';
+ p.querySelectorAll('.hpuse').forEach(function(b){b.onclick=function(){useOut(b.dataset.id,onClose)}})};
+/* Menú: mostrar la vida del luchador y botón para curarlo */
+function hpLine(){var old=document.getElementById('hpLine');if(old)old.remove();var f=mon(fighter);if(!f)return;var mx=maxHP(fighter),h=curHP(fighter);if(h>=mx)return;
+ var g=document.querySelector('.panel .grid');if(!g)return;
+ g.insertAdjacentHTML('beforebegin','<div id="hpLine" class="hpline">❤️ '+dn(f,stage(f))+': <b>'+h+'/'+mx+' HP</b> <button class="chip" id="hpCure">🎒 Curar</button></div>');
+ document.getElementById('hpCure').onclick=function(){bagOpen(function(){menu()})}}
+var _menu=menu;menu=function(){_menu.apply(this,arguments);hpLine()};
+document.addEventListener('click',function(e){var c=e.target.closest&&e.target.closest('.grid .card[data-n]');if(c)setTimeout(hpLine,60)},true);
+})();
+</script>
+</body></html>
