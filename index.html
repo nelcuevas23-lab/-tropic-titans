@@ -2461,4 +2461,92 @@ var _an=advNew;advNew=function(){_an.apply(this,arguments);var b=document.getEle
 if(TRN&&TRN.k)trApply();
 })();
 </script>
+<style>
+.trb{position:absolute;z-index:3;pointer-events:none}
+.trb.me{left:2%;bottom:-2%;height:64%;aspect-ratio:2/3;background-repeat:no-repeat;background-size:300% 400%;background-position:0 33.333%;image-rendering:pixelated;animation:trInL .6s cubic-bezier(.2,.9,.3,1) both}
+.trb.op{right:9%;top:5%;height:44%;image-rendering:pixelated;animation:trInR .6s cubic-bezier(.2,.9,.3,1) both}
+.trb.op img{height:100%;width:auto;image-rendering:pixelated;display:block}
+.trb.me.hop{animation:trHop .45s ease-out}
+.trb.op.hop img{animation:trHop2 .45s ease-out}
+.trb.me.throw{animation:trThrow .5s ease-in forwards}
+.trb.me.out{animation:trOutL .55s ease-in forwards}
+.trb.op.out{animation:trOutR .55s ease-in forwards}
+@keyframes trInL{from{transform:translateX(-140%)}}
+@keyframes trInR{from{transform:translateX(160%)}}
+@keyframes trOutL{to{transform:translateX(-150%)}}
+@keyframes trOutR{to{transform:translateX(170%)}}
+@keyframes trHop{0%,100%{transform:translateY(0)}40%{transform:translateY(-9%)}}
+@keyframes trHop2{0%,100%{transform:translateY(0)}40%{transform:translateY(-12%)}}
+@keyframes trThrow{0%{transform:rotate(0)}40%{transform:rotate(-8deg) translateX(4%)}100%{transform:rotate(6deg) translateX(-150%)}}
+.tbub{position:absolute;z-index:5;background:#fff;color:#14142b;border:3px solid #14142b;border-radius:12px;padding:5px 9px;font-size:12px;font-weight:700;white-space:nowrap;animation:tbIn .25s ease-out both;pointer-events:none}
+.tbub:after{content:'';position:absolute;bottom:-9px;border:6px solid transparent;border-top-color:#14142b}
+.tbub.me{left:30%;bottom:58%}.tbub.me:after{left:14px}
+.tbub.op{right:30%;top:8%}.tbub.op:after{right:14px}
+@keyframes tbIn{from{transform:scale(.3);opacity:0}}
+.vsflash{position:absolute;inset:0;z-index:6;display:grid;place-items:center;font:900 54px/1 system-ui,sans-serif;color:#ffd23f;-webkit-text-stroke:3px #14142b;text-shadow:0 4px 0 #14142b;animation:vsF .9s ease-out forwards;pointer-events:none}
+@keyframes vsF{0%{transform:scale(2.4);opacity:0}25%{transform:scale(1);opacity:1}75%{opacity:1}100%{transform:scale(.9);opacity:0}}
+</style>
+<script>
+/* ===== Entrada estilo Pokémon: entrenadores asomados, diálogo y TitanBalls ===== */
+(function(){
+var LASTNPCS=null;
+var _os=owStop;owStop=function(){try{if(OW&&OW.G)LASTNPCS=OW.G.npcs}catch(e){}_os.apply(this,arguments)};
+function oppImg(){try{
+ if(ADV_B.boss)return npcImg('g').src;
+ var n=(LASTNPCS||[]).filter(function(x){return x.key===ADV_B.npc})[0];
+ var k=n?n.look:(String(ADV_B.npc||'').length%NPC_LOOKS.length);
+ return npcImg(k).src}catch(e){return null}}
+function sheet(){var l=(typeof TRN!=='undefined'&&TRN)?TRN.l:0;return l?TR_SHEET_G:TR_SHEET_B}
+var MY=['¡Vamos!','¡Tú puedes!','¡A ganar!','¡Dale!'],OPP=['¡Prepárate!','¡No te será fácil!','¡A ver qué sabes!','¡Mis Titanes son fuertes!'],BOSS=['¡Demuestra lo que sabes!','¡Soy el Guardián de este lugar!'];
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+intro=function(){
+ var f=mon(fighter),op=B.opm,tm=[],done=false,ar=document.getElementById('arena');
+ B.lock=true;
+ function T(fn,ms){tm.push(setTimeout(fn,ms))}
+ function el(id){return document.getElementById(id)}
+ function bub(cls,txt,ms){var a=el('arena');if(!a)return;var b=document.createElement('div');b.className='tbub '+cls;b.textContent=txt;a.appendChild(b);setTimeout(function(){if(b.parentNode)b.parentNode.removeChild(b)},ms||1100)}
+ function wildIn(id,t0){
+  T(function(){var e=el(id);if(!e)return;e.classList.remove('pre');e.classList.add('wildin');sfx('bounce');setTimeout(function(){sfx('bounce')},350);if(unlocked)startMusic('bat')},t0);
+  T(function(){var e=el(id);if(e){e.classList.remove('wildin');e.classList.add('wildland')}if(B.shiny)sfx('shine');else sfx('open')},t0+950);
+  T(function(){var e=el(id);if(e)e.classList.remove('wildland')},t0+1500)}
+ function side(id,m,cls,t0){var w=null;
+  T(function(){var fx=el('fx');if(!fx)return;w=document.createElement('div');w.className='orbw '+cls;w.style.setProperty('--oc',m.c);w.innerHTML='<div class="orb"><i class="oh t"></i><i class="oh b"></i><i class="ob"></i></div><span class="burst"></span>';fx.appendChild(w);sfx('throw')},t0);
+  T(function(){if(w)w.classList.add('land');sfx('bounce')},t0+620);
+  T(function(){var e=el(id);if(w)w.classList.add('open');sfx('open');if(cls==='op'&&unlocked)startMusic('bat');if(cls==='op'&&B.shiny)setTimeout(function(){sfx('shine')},300);fxAdd('flash','','background:#fff');if(e){e.classList.remove('pre');e.classList.add('mat')}},t0+960);
+  T(function(){var e=el(id);if(w&&w.parentNode)w.parentNode.removeChild(w);if(e)e.classList.remove('mat')},t0+1700)}
+ /* entrenadores */
+ var me=document.createElement('div');me.className='trb me';me.id='trbMe';me.style.backgroundImage='url('+sheet()+')';
+ if(ar)ar.appendChild(me);
+ var trainer=!isWild(),oe=null;
+ if(trainer&&ar){var src=oppImg();oe=document.createElement('div');oe.className='trb op';oe.id='trbOp';oe.innerHTML=src?'<img alt="" src="'+src+'">':'';ar.appendChild(oe)}
+ var tname=ADV_B?(ADV_B.boss?PLACES[ADV_B.g][ADV_B.i].g:ADV_B.tname):'';
+ var myN=(typeof TRN!=='undefined'&&TRN)?TRN.n+': ':'';
+ var tEnd;
+ if(trainer){
+  say('¡'+tname+' quiere pelear!');
+  T(function(){var a=el('arena');if(!a)return;var v=document.createElement('div');v.className='vsflash';v.textContent='VS';a.appendChild(v);sfx('start');setTimeout(function(){if(v.parentNode)v.parentNode.removeChild(v)},950)},500);
+  T(function(){if(oe){oe.classList.add('hop')}bub('op',pick(ADV_B&&ADV_B.boss?BOSS:OPP),1200);sfx('click')},1350);
+  T(function(){me.classList.add('hop');bub('me',pick(MY),1100);sfx('click')},2250);
+  T(function(){if(oe){oe.classList.remove('hop');oe.classList.add('out')}say(tname+' saca a '+B.opn+'!')},3300);
+  side('opm',op,'op',3500);
+  T(function(){me.classList.remove('hop');me.classList.add('throw');say(myN+'¡Adelante, '+B.fn+'!')},4700);
+  side('mem',f,'me',4850);
+  tEnd=6700;
+ }else{
+  wildIn('opm',350);
+  T(function(){me.classList.add('hop');bub('me',pick(MY),1100);sfx('click')},1700);
+  T(function(){me.classList.remove('hop');me.classList.add('throw');say(myN+'¡Adelante, '+B.fn+'!')},2700);
+  side('mem',f,'me',2850);
+  tEnd=4700}
+ function fin(){if(done)return;done=true;tm.forEach(clearTimeout);
+  ['opm','mem'].forEach(function(i){var e=el(i);if(e){e.classList.remove('pre');e.classList.remove('mat');e.classList.remove('wildin');e.classList.remove('wildland')}});
+  ['trbMe','trbOp'].forEach(function(i){var e=el(i);if(e&&e.parentNode)e.parentNode.removeChild(e)});
+  document.querySelectorAll('#arena .tbub,#arena .vsflash').forEach(function(e){e.parentNode.removeChild(e)});
+  var fx=el('fx');if(fx)fx.innerHTML='';
+  var m=el('msg');if(m)m.textContent='¡Que empiece la batalla!';
+  fxAdd('intro','¡A PELEAR!');if(unlocked&&!musicOn())startMusic('bat');question();updPow();updEn()}
+ T(fin,tEnd);
+ if(ar)ar.onclick=fin};
+})();
+</script>
 </body></html>
