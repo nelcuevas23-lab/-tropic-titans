@@ -3895,4 +3895,152 @@ window.svOpen=open_;
 })();
 /* el botón "Ver mi código" del menú abre el mismo panel (sin email) */
 (function(){var _s=svUI;svUI=function(){_s.apply(this,arguments);var g=document.getElementById('svGet');if(g){g.textContent='💾 Guardar / pasar a otro dispositivo';g.onclick=function(){try{sfx('click')}catch(e){}svOpen()}}}})();
+</script><script>/* ===== Más diversión: texto rápido, dificultad adaptable, combos, reto diario, duelo 2 jugadores ===== */
+(function(){
+function $(i){return document.getElementById(i)}
+function R(a,b){return a+Math.floor(Math.random()*(b-a+1))}
+function sh(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function S(k){try{sfx(k)}catch(e){}}
+
+/* 1. Toca el texto para que salga completo */
+var _ty=typeIt;typeIt=function(el){el._full=el.textContent;_ty(el)};
+document.addEventListener('pointerdown',function(e){var m=e.target.closest&&e.target.closest('#msg');if(m&&m._t&&m._full!=null){clearInterval(m._t);m._t=null;m.textContent=m._full}},true);
+
+/* 2. Dificultad que se ajusta sola (tablas) + repaso de errores */
+var AD={r:[],f:{},miss:[]};try{var _a=JSON.parse(localStorage.getItem('tt_ad')||'null');if(_a)AD=_a;AD.r=AD.r||[];AD.f=AD.f||{};AD.miss=AD.miss||[]}catch(e){}
+function saveAD(){try{localStorage.setItem('tt_ad',JSON.stringify(AD))}catch(e){}}
+function acc(){if(AD.r.length<4)return .75;var s=0;AD.r.forEach(function(x){s+=x});return s/AD.r.length}
+function errT(t){var w=0,n=0;for(var k in AD.f)if(+k.split('x')[0]===t){w+=AD.f[k][1];n+=AD.f[k][0]+AD.f[k][1]}return n?w/n:0}
+function pickFact(){var tb=(typeof tables!=='undefined'&&tables.length)?tables:[2,3,4,5,6,7,8,9,10,11,12];
+  var mm=AD.miss.filter(function(k){return tb.indexOf(+k.split('x')[0])>=0});
+  if(mm.length&&Math.random()<.35){var k=mm[R(0,mm.length-1)].split('x');return [+k[0],+k[1],1]}
+  var ws=tb.map(function(t){return 1+3*errT(t)}),tot=ws.reduce(function(a,b){return a+b},0),x=Math.random()*tot,t=tb[0];
+  for(var i=0;i<tb.length;i++){x-=ws[i];if(x<=0){t=tb[i];break}}
+  var a=acc(),b=a<.6?R(1,6):a>.9?(Math.random()<.7?R(6,12):R(1,12)):R(1,12);return [t,b,0]}
+function mulQ(t,b){var a=t*b,set=[a],tr=0;
+  while(set.length<4&&tr++<60){var d=[a+t,a-t,t*(b+1),t*(b-1),a+R(1,3),a-R(1,3),a+10,a-10][R(0,7)];if(d>0&&set.indexOf(d)<0)set.push(d)}
+  sh(set);B.q={t:t,b:b,a:a};B.lock=false;$('q').textContent=t+' × '+b+' = ?';var o=$('opts');o.className='opts';o.innerHTML='';
+  set.forEach(function(v){var bt=document.createElement('button');bt.textContent=v;bt.dataset.ok=v===a?'1':'0';bt.onclick=function(){answer(bt,v)};o.appendChild(bt)})}
+var _q=question;question=function(){
+  if(B&&topic==='mul'&&!B.mirror&&!B.forceT&&!B.duel){var f=pickFact();mulQ(f[0],f[1]);B.rev=f[2]}else{B.rev=0;_q.apply(this,arguments)}
+  B.qT=Date.now();
+  if(B.rev){var m=$('msg');if(m&&!m._t){m.textContent='📒 ¡Repaso! Esta te costó antes. ¡Tú puedes!';}}
+};
+
+/* 3. Combos y velocidad */
+var _an=answer;answer=function(bt,v){
+  if(!B||B.lock)return _an.apply(this,arguments);
+  var ok=v===B.q.a,dt=(Date.now()-(B.qT||Date.now()))/1000,lim=topic==='mul'?5:10;
+  AD.r.push(ok?1:0);if(AD.r.length>12)AD.r.shift();
+  if(B.q&&B.q.t){var k=B.q.t+'x'+B.q.b,f=AD.f[k]||[0,0];f[ok?0:1]++;AD.f[k]=f;var i=AD.miss.indexOf(k);
+    if(!ok){if(i<0)AD.miss.push(k);if(AD.miss.length>20)AD.miss.shift();B.missed=(B.missed||[]);if(B.missed.indexOf(k)<0)B.missed.push(k)}
+    else if(i>=0&&B.rev)AD.miss.splice(i,1)}
+  else if(!ok&&B.q&&B.q.x){B.missed=(B.missed||[]);if(B.missed.length<6)B.missed.push('x:'+B.q.x)}
+  saveAD();
+  _an.apply(this,arguments);
+  if(ok){var fast=dt<=lim,mx=B.enMax||3;
+    if(fast){B.energy=Math.min(mx,B.energy+1);try{updEn()}catch(e){}RPG.c+=2;saveRpg();try{fxAdd('dmg heal','⚡ ¡RÁPIDO! +⚡','left:50%;top:20%')}catch(e){}}
+    if(B.streak>=3){try{fxAdd('dmg big','🔥 COMBO ×'+B.streak,'left:50%;top:32%')}catch(e){}if(B.streak%5===0){S('shine');RPG.c+=10;saveRpg()}}
+  }
+};
+/* el ataque hace más daño con combo */
+if(typeof B!=='undefined'){}
+var _am=attackMenu;attackMenu=function(){_am.apply(this,arguments);if(B&&B.streak>=3){var q=$('q');if(q)q.innerHTML='¡Escoge tu ataque! <span style="color:#ff9f1c">🔥 Combo ×'+B.streak+'</span>'}};
+
+/* 4. Perder no castiga: repaso + revancha */
+var _lo=lose;lose=function(){var ms=(B&&B.missed)||[];var quick=!(typeof ADV_B!=='undefined'&&ADV_B);_lo.apply(this,arguments);
+  var r=document.querySelector('.reward');if(!r)return;
+  if(ms.length){var h='<div class="svh" style="text-align:left;background:#0a1240;border-radius:10px;padding:8px 12px;margin:8px 0"><b>📒 Para repasar:</b><br>'+ms.slice(0,6).map(function(k){if(k.indexOf('x:')===0)return '• '+k.slice(2);var p=k.split('x');return '• '+p[0]+' × '+p[1]+' = <b>'+(p[0]*p[1])+'</b>'}).join('<br>')+'</div>';
+    var p=r.querySelector('.sub');if(p)p.insertAdjacentHTML('afterend',h)}
+  if(quick){var b=document.createElement('button');b.className='go';b.style.marginTop='8px';b.textContent='🔁 ¡Revancha!';b.onclick=function(){start()};var a=$('again');if(a)a.parentNode.insertBefore(b,a);else r.appendChild(b)}
+};
+
+/* Preguntas para Reto diario y Duelo */
+function opts(a,ds){var s=[a];ds.forEach(function(d){if(s.length<4&&s.indexOf(d)<0&&d!==a)s.push(d)});var g=0;while(s.length<4&&g++<40){var d=a+R(-6,6);if(s.indexOf(d)<0)s.push(d)}return sh(s)}
+function genQ(){var g=(typeof grade!=='undefined')?grade:6,k=R(0,9);
+  if(g===7){if(k<4){var a=R(-9,9)||3,b=R(-9,9)||-4,r=a*b;return {q:(a<0?'('+a+')':a)+' × '+(b<0?'('+b+')':b),a:r,o:opts(r,[-r,r+a,r-b,a+b])}}
+    if(k<7){var a=R(-15,15),b=R(-15,15),r=a+b;return {q:a+' + '+(b<0?'('+b+')':b),a:r,o:opts(r,[a-b,-r,r+1,r-1])}}
+    var b=R(2,9)*(Math.random()<.5?-1:1),c=R(-9,9)||5,a=b*c;return {q:(a<0?'('+a+')':a)+' ÷ '+(b<0?'('+b+')':b),a:c,o:opts(c,[-c,c+1,c-1,b])}}
+  var t=R(2,12),b=R(2,12);
+  if(k<7)return {q:t+' × '+b,a:t*b,o:opts(t*b,[t*b+t,t*b-t,t*(b+1)+0,t*b+10,t*b-1])};
+  return {q:(t*b)+' ÷ '+t,a:b,o:opts(b,[b+1,b-1,t,b+2])}}
+
+/* estilos */
+var st=document.createElement('style');st.textContent=
+'.funb{display:flex;gap:8px;margin:8px 0}.funb button{flex:1;font-size:17px;padding:12px 6px;border-radius:14px;border:3px solid #fff;color:#fff;font-family:inherit;font-weight:700;cursor:pointer;box-shadow:0 4px 0 #0005}'+
+'#fnDaily{background:linear-gradient(135deg,#ff9f1c,#e63946)}#fnDuel{background:linear-gradient(135deg,#7a3cff,#2b4bb8)}'+
+'.fnov{position:fixed;inset:0;z-index:9980;background:radial-gradient(#1c2f9a,#070d3a);color:#fff;display:flex;flex-direction:column;font-family:inherit;user-select:none;-webkit-user-select:none}'+
+'.fnov .fx{position:absolute;inset:auto;right:10px;top:8px;left:auto;bottom:auto;width:auto;height:auto;min-width:0;margin:0;z-index:3;background:#0006;border:2px solid #fff;color:#fff;border-radius:10px;font-size:20px;padding:4px 10px;cursor:pointer}'+
+'.fnc{max-width:460px;width:100%;margin:auto;padding:16px;box-sizing:border-box;text-align:center}'+
+'.fnq{font-size:44px;font-weight:800;color:#ffd23f;margin:14px 0;text-shadow:0 3px 0 #0006}'+
+'.fno{display:grid;grid-template-columns:1fr 1fr;gap:10px}.fno button{font-size:28px;font-weight:800;padding:14px 4px;border-radius:14px;border:3px solid #fff;background:#13204a;color:#fff;font-family:inherit;cursor:pointer}'+
+'.fno button.ok{background:#1aa260}.fno button.bad{background:#c0392b;opacity:.7}'+
+'.fnd{display:flex;gap:6px;justify-content:center;margin:6px 0}.fnd i{width:16px;height:16px;border-radius:50%;background:#fff3;border:2px solid #fff}.fnd i.ok{background:#1aa260}.fnd i.bad{background:#e63946}'+
+'.dpl{flex:1;display:flex;flex-direction:column;justify-content:center;padding:10px 14px;box-sizing:border-box;position:relative;transition:background .2s}'+
+'.dpl.p2{transform:rotate(180deg);background:#2a0f5a55}.dpl.p1{background:#0f2a5a55}.dpl.win{background:#1aa26088}.dpl.lock{opacity:.45}'+
+'.dhd{display:flex;justify-content:space-between;align-items:center;font-size:20px;font-weight:800}.dhd .sc{font-size:30px;color:#ffd23f}'+
+'.dpl .fnq{font-size:38px;margin:6px 0}.dmid{height:6px;background:#ffd23f}'+
+'.fnov.side{flex-direction:row}.fnov.side .dpl.p2{transform:none}.fnov.side .dmid{width:6px;height:auto}.fnov.side .fx{top:8px!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important}'+
+'.fnbig{font-size:22px;padding:14px;border-radius:14px;border:3px solid #fff;background:linear-gradient(135deg,#ffd23f,#ff9f1c);color:#13204a;font-weight:800;width:100%;margin:6px 0;font-family:inherit;cursor:pointer}'+
+'.fnbig.b2{background:#13204a;color:#fff}.fnin{font-size:18px;padding:10px;border-radius:10px;width:100%;box-sizing:border-box;margin:4px 0;text-align:center}';
+document.head.appendChild(st);
+
+/* 5. Reto del día */
+function today(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function yday(){var d=new Date(Date.now()-864e5);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+var DY={};try{DY=JSON.parse(localStorage.getItem('tt_daily')||'{}')||{}}catch(e){}
+function saveDY(){try{localStorage.setItem('tt_daily',JSON.stringify(DY))}catch(e){}}
+function streakNow(){return (DY.last===today()||DY.last===yday())?(DY.st||0):0}
+function daily(){S('click');var ov=document.createElement('div');ov.className='fnov';document.body.appendChild(ov);
+  function close(){ov.remove();menu()}
+  if(DY.last===today()){ov.innerHTML='<button class="fx">✕</button><div class="fnc"><h1>🌞 Reto del día</h1><p style="font-size:20px">¡Ya hiciste el reto de hoy! ('+DY.sc+'/5)</p><p style="font-size:22px">🔥 Racha: <b>'+streakNow()+'</b> día(s)</p><p>Vuelve mañana para un premio nuevo.</p><button class="fnbig">Volver</button></div>';
+    ov.querySelector('.fx').onclick=close;ov.querySelector('.fnbig').onclick=close;return}
+  var i=0,sc=0,res=[];
+  function dots(){var h='';for(var k=0;k<5;k++)h+='<i class="'+(res[k]===1?'ok':res[k]===0?'bad':'')+'"></i>';return '<div class="fnd">'+h+'</div>'}
+  function show(){var q=genQ();ov.innerHTML='<button class="fx">✕</button><div class="fnc"><h2>🌞 Reto del día · '+(i+1)+'/5</h2>'+dots()+'<div class="fnq">'+q.q+' = ?</div><div class="fno"></div></div>';
+    ov.querySelector('.fx').onclick=close;var o=ov.querySelector('.fno'),lk=0;
+    q.o.forEach(function(v){var b=document.createElement('button');b.textContent=v;b.onclick=function(){if(lk)return;lk=1;var ok=v===q.a;res.push(ok?1:0);if(ok){sc++;b.className='ok';S('good')}else{b.className='bad';S('bad');o.querySelectorAll('button').forEach(function(x){if(+x.textContent===q.a)x.className='ok'})}
+      setTimeout(function(){i++;if(i<5)show();else end()},ok?600:1400)};o.appendChild(b)})}
+  function end(){var stk=(DY.last===yday())?(DY.st||0)+1:1;DY={last:today(),st:stk,sc:sc};saveDY();
+    var coins=sc*10+Math.min(stk,7)*5,extra='';RPG.c+=coins;
+    if(sc===5){RPG.it.hig=(RPG.it.hig||0)+1;extra='<p style="font-size:20px">🎁 ¡PERFECTO! Premio especial: <b>+1 Higüera 🫙</b></p>';S('shine');try{confetti()}catch(e){}}
+    if(stk%7===0){RPG.it.past=(RPG.it.past||0)+1;extra+='<p style="font-size:18px">🏆 ¡Racha de '+stk+' días! <b>+1 Pastelillo 🥮</b></p>'}
+    saveRpg();
+    ov.innerHTML='<div class="fnc"><h1>🌞 ¡Reto completado!</h1>'+dots()+'<p style="font-size:26px">'+sc+'/5 correctas</p><p style="font-size:22px">+'+coins+' 🪙 chavos</p>'+extra+'<p style="font-size:22px">🔥 Racha: <b>'+stk+'</b> día(s)</p><p class="svh">Vuelve mañana para mantener tu racha.</p><button class="fnbig">¡Genial!</button></div>';
+    ov.querySelector('.fnbig').onclick=close}
+  show()}
+
+/* 6. Duelo de 2 jugadores en el mismo dispositivo */
+function duel(){S('click');var ov=document.createElement('div');ov.className='fnov';document.body.appendChild(ov);
+  var N=['Jugador 1','Jugador 2'],GOAL=7;try{var sv=JSON.parse(localStorage.getItem('tt_duel')||'null');if(sv)N=sv}catch(e){}
+  function close(){ov.remove();menu()}
+  function setup(){ov.className='fnov';ov.innerHTML='<button class="fx">✕</button><div class="fnc"><h1>⚔️ Duelo</h1><p>Dos jugadores, un mismo dispositivo. ¡El primero que conteste bien gana el punto! Si fallas, esperas la próxima.</p>'+
+    '<input class="fnin" id="dn1" maxlength="12" value="'+N[0]+'"><input class="fnin" id="dn2" maxlength="12" value="'+N[1]+'">'+
+    '<p>¿Cómo juegan?</p><button class="fnbig" id="dFace">📱 Uno frente al otro (celular o tablet en la mesa)</button><button class="fnbig b2" id="dSide">💻 Lado a lado (computadora)</button><p class="svh">Gana el primero en llegar a '+GOAL+' puntos.</p></div>';
+    ov.querySelector('.fx').onclick=close;
+    function go(side){N=[$('dn1').value.trim()||'Jugador 1',$('dn2').value.trim()||'Jugador 2'];try{localStorage.setItem('tt_duel',JSON.stringify(N))}catch(e){}play(side)}
+    $('dFace').onclick=function(){go(false)};$('dSide').onclick=function(){go(true)}}
+  function play(side){var sc=[0,0],q=null,lk=[0,0],done=0;ov.className='fnov'+(side?' side':'');
+    ov.innerHTML='<div class="dpl p2" id="dp1"></div><div class="dmid"></div><div class="dpl p1" id="dp0"></div><button class="fx" style="top:auto;bottom:auto;top:50%;transform:translateY(-50%)">✕</button>';
+    ov.querySelector('.fx').onclick=close;
+    function draw(){[0,1].forEach(function(p){var el=$('dp'+p);el.className='dpl p'+(p?2:1)+(lk[p]?' lock':'');
+      el.innerHTML='<div class="dhd"><span>'+(p?'🟣 ':'🔵 ')+N[p]+'</span><span class="sc">'+sc[p]+'/'+GOAL+'</span></div><div class="fnq">'+q.q+' = ?</div><div class="fno"></div>';
+      var o=el.querySelector('.fno');sh(q.o.slice()).forEach(function(v){var b=document.createElement('button');b.textContent=v;b.onpointerdown=function(e){e.preventDefault();tap(p,v,b)};o.appendChild(b)})})}
+    function next(){if(!ov.isConnected)return;if(sc[0]>=GOAL||sc[1]>=GOAL){end();return}q=genQ();lk=[0,0];done=0;draw()}
+    function tap(p,v,b){if(done||lk[p])return;if(v===q.a){done=1;sc[p]++;b.className='ok';S('good');$('dp'+p).classList.add('win');
+        $('dp'+(1-p)).querySelectorAll('.fno button').forEach(function(x){if(+x.textContent===q.a)x.className='ok'});setTimeout(next,900)}
+      else{lk[p]=1;b.className='bad';S('bad');$('dp'+p).classList.add('lock');if(lk[0]&&lk[1]){done=1;[0,1].forEach(function(k){$('dp'+k).querySelectorAll('.fno button').forEach(function(x){if(+x.textContent===q.a)x.className='ok'})});setTimeout(next,1400)}}}
+    function end(){var w=sc[0]>sc[1]?0:1;S('win');try{confetti()}catch(e){}ov.className='fnov';
+      ov.innerHTML='<div class="fnc"><h1>🏆 ¡'+N[w]+' gana!</h1><p style="font-size:28px">'+sc[0]+' – '+sc[1]+'</p><button class="fnbig" id="dAg">🔁 Revancha</button><button class="fnbig b2" id="dEx">Salir</button></div>';
+      $('dAg').onclick=function(){play(side)};$('dEx').onclick=close}
+    next()}
+  setup()}
+
+/* Botones en el menú */
+var _mn=menu;menu=function(){_mn.apply(this,arguments);var a=$('advBtn');if(!a||$('fnDaily'))return;
+  var s=streakNow(),dn=DY.last===today();
+  a.insertAdjacentHTML('afterend','<div class="funb"><button id="fnDaily">🌞 Reto del día'+(dn?' ✅':'')+(s?'<br><small>🔥 racha '+s+'</small>':'')+'</button><button id="fnDuel">⚔️ Duelo<br><small>2 jugadores</small></button></div>');
+  $('fnDaily').onclick=daily;$('fnDuel').onclick=duel};
+window.ttDaily=daily;window.ttDuel=duel;
+})();
 </script></body></html>
