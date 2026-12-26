@@ -4138,4 +4138,41 @@ var _st=start;start=function(){_st.apply(this,arguments);stripes();
 /* entrar a un lugar del mapa: fundido desde negro */
 if(typeof owEnter==='function'){var _oe=owEnter;owEnter=function(){fade();return _oe.apply(this,arguments)}}
 })();
+</script><script>/* ===== Evolución estilo Pokémon + cursor ▶ y teclado en batalla ===== */
+(function(){
+var st=document.createElement('style');st.textContent=
+'#evOv{position:fixed;inset:0;z-index:9975;background:#0b1240;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff}'+
+'#evOv .stg{position:relative;width:240px;height:200px}#evOv .stg>div{position:absolute;inset:0}#evOv img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}'+
+'#evOv .sil img{filter:brightness(0) invert(1)}#evOv .e2{opacity:0}'+
+'#evOv .msg{width:min(92vw,460px);margin-top:18px;box-sizing:border-box}'+
+'#evOv .wf{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#evOv .wf.on{animation:evw 1s ease-out forwards}@keyframes evw{0%{opacity:0}20%{opacity:1}100%{opacity:0}}'+
+'#evOv .rays{position:absolute;left:50%;top:50%;width:420px;height:420px;margin:-210px;border-radius:50%;background:repeating-conic-gradient(#ffd23f33 0 10deg,transparent 10deg 20deg);animation:evr 6s linear infinite;opacity:0;transition:opacity .5s}#evOv.done .rays{opacity:1}@keyframes evr{to{transform:rotate(360deg)}}'+
+'#evOv button{margin-top:14px}'+
+'.opts button{position:relative}.opts button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}'+
+'.opts button:focus-visible{padding-left:30px!important}.opts button:focus-visible::before{content:"▶";position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:.6em;color:#ffd23f;animation:arw .7s steps(2) infinite}';
+document.head.appendChild(st);
+function S(k){try{sfx(k)}catch(e){}}
+function evoShow(fm){var o=document.createElement('div');o.id='evOv';
+  o.innerHTML='<div class="stg"><div class="rays"></div><div class="e1">'+spr(fm,'o','b')+'</div><div class="e2">'+spr(fm,'o','e')+'</div><div class="wf"></div></div><div class="msg" id="evMsg"></div>';
+  document.body.appendChild(o);var m=document.getElementById('evMsg'),e1=o.querySelector('.e1'),e2=o.querySelector('.e2'),wf=o.querySelector('.wf');
+  function say2(t){m.textContent=t;m._full=null;typeIt(m)}
+  say2('¿Qué? ¡'+fm.name+' está evolucionando!');S('shine');
+  var steps=[],t=1600,d=420;while(d>50){steps.push([t,d]);t+=d*2;d=Math.round(d*.82)}
+  setTimeout(function(){e1.classList.add('sil');e2.classList.add('sil')},1400);
+  steps.forEach(function(s){setTimeout(function(){e1.style.opacity=0;e2.style.opacity=1},s[0]);setTimeout(function(){e1.style.opacity=1;e2.style.opacity=0},s[0]+s[1])});
+  setTimeout(function(){wf.classList.add('on');S('win');e1.style.opacity=0;e2.style.opacity=1;e2.classList.remove('sil');o.classList.add('done');
+    say2('¡Felicidades! ¡'+fm.name+' evolucionó a '+EVN[fm.n]+'!');try{confetti()}catch(e){}
+    var b=document.createElement('button');b.className='go';b.textContent='¡Genial!';b.onclick=function(){o.remove()};o.appendChild(b)},t+200)}
+window.evoShow=evoShow;
+/* teclado: flechas para moverse, Enter/Espacio para escoger, 1-4 directo */
+document.addEventListener('keydown',function(e){
+  if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;if(document.getElementById('evOv')||document.querySelector('.fnov,#svDlg'))return;
+  var o=document.getElementById('opts');if(!o||!o.offsetParent)return;var bs=[].slice.call(o.querySelectorAll('button')).filter(function(b){return !b.disabled});if(!bs.length)return;
+  var i=bs.indexOf(document.activeElement),k=e.key;
+  if(/^[1-4]$/.test(k)&&bs[+k-1]){bs[+k-1].click();e.preventDefault();return}
+  var mv={ArrowRight:1,ArrowLeft:-1,ArrowDown:2,ArrowUp:-2}[k];
+  if(mv){e.preventDefault();if(i<0)i=0;else i=Math.max(0,Math.min(bs.length-1,i+mv));bs[i].focus();return}
+  if((k==='Enter'||k===' '||k==='z'||k==='Z')&&i>=0){e.preventDefault();bs[i].click()}
+},true);
+})();
 </script></body></html>
